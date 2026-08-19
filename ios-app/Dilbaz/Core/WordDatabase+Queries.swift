@@ -29,6 +29,22 @@ extension WordDatabase {
         return tr.words.filter { idSet.contains($0.id) }
     }
 
+    /// Kategori enum'una göre (örn. .hayvanlar) o kategorideki TR kelimeleri döndürür.
+    func categoryEntries(_ category: WordCategory) -> [PuzzleEntry] {
+        categoryEntries(category.rawValue)
+    }
+
+    /// Bir kategoriden rastgele bir bulmaca seçer. `excludedId` verilirse ve kategoride
+    /// birden fazla kelime varsa, aynı kelimenin art arda tekrarını engeller ("Yeni Kelime" akışı için).
+    func randomCategoryPuzzle(_ category: WordCategory, excluding excludedId: String? = nil) -> PuzzleEntry? {
+        let entries = categoryEntries(category)
+        guard !entries.isEmpty else { return nil }
+        if let excludedId, entries.count > 1 {
+            return entries.filter { $0.id != excludedId }.randomElement()
+        }
+        return entries.randomElement()
+    }
+
     /// Belirli bir tarih ve dil için HERKESE AYNI olan günün bulmacasını deterministik seçer.
     func dailyPuzzle(language: GameLanguage, date: Date, calendar: Calendar = Calendar(identifier: .gregorian)) -> PuzzleEntry {
         let sortedPool = pool(for: language).sorted { $0.id < $1.id }

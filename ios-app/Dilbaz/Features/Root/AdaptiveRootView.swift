@@ -28,11 +28,17 @@ private struct NarrowRootView: View {
         NavigationStack {
             DilHubView(language: language, onBack: onChangeLanguage)
                 .navigationDestination(for: DilHubMode.self) { mode in
-                    if mode == .dailyClassic {
+                    switch mode {
+                    case .dailyClassic:
                         DailyClassicGameView(language: language) { }
-                    } else {
+                    case .category:
+                        CategoryPickerView(language: language) { }
+                    default:
                         ContentUnavailableView(mode.rawValue, systemImage: mode.iconName)
                     }
+                }
+                .navigationDestination(for: WordCategory.self) { category in
+                    CategoryGameView(language: language, category: category) { }
                 }
         }
     }
@@ -44,6 +50,7 @@ private struct WideRootView: View {
 
     @State private var selectedMode: DilHubMode? = .dailyClassic
     @State private var showDailyGame = false
+    @State private var selectedCategory: WordCategory?
 
     var body: some View {
         NavigationSplitView {
@@ -77,12 +84,59 @@ private struct WideRootView: View {
                 } else {
                     DailyHeroCardView { showDailyGame = true }
                 }
+            case .category:
+                if let selectedCategory {
+                    CategoryGameView(language: language, category: selectedCategory) { self.selectedCategory = nil }
+                } else {
+                    CategoryGridView(language: language) { category in selectedCategory = category }
+                }
             case .some(let mode):
                 ContentUnavailableView(mode.rawValue, systemImage: mode.iconName)
             case .none:
                 ContentUnavailableView("Bir mod seç", systemImage: "hand.tap")
             }
         }
-        .onChange(of: selectedMode) { _, _ in showDailyGame = false }
+        .onChange(of: selectedMode) { _, _ in
+            showDailyGame = false
+            selectedCategory = nil
+        }
+    }
+}
+
+/// Geniş ekran (Mac Catalyst / iPad) için Kategori Modu seçim ızgarası.
+/// Dar ekrandaki `CategoryPickerView`'dan farklı olarak NavigationLink değil,
+/// doğrudan kapanış (closure) ile seçim bildirir çünkü NavigationSplitView'da
+/// ayrı bir push mekanizması yok, detay paneli doğrudan değişiyor.
+private struct CategoryGridView: View {
+    let language: GameLanguage
+    let onSelectCategory: (WordCategory) -> Void
+
+    private let categoryCounts: [WordCategory: Int]
+
+    init(language: GameLanguage, onSelectCategory: @escaping (WordCategory) -> Void) {
+        self.language = language
+        self.onSelectCategory = onSelectCategory
+        if let db = try? WordDatabaseLoader.load() {
+            self.categoryCounts = Dictionary(uniqueKeysWithValues: WordCategory.allCases.map { ($0, db.categoryEntries($0).count) })
+        } else {
+            self.categoryCounts = [:]
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                ForEach(WordCategory.allCases) { category in
+                    Button {
+                        onSelectCategory(category)
+                    } label: {
+                        CategoryCardView(category: category, wordCount: categoryCounts[category] ?? 0)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(36)
+        }
+        .background(DilbazColor.background.ignoresSafeArea())
     }
 }

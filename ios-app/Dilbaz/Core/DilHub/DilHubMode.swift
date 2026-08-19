@@ -11,7 +11,7 @@ enum DilHubMode: String, CaseIterable, Identifiable, Hashable {
     var subtitle: String {
         switch self {
         case .dailyClassic: return "Bugünün bulmacası — herkese aynı"
-        case .category: return "Hayvanlar, atasözleri, deyimler…"
+        case .category: return "Hayvanlar, bitkiler, mutfak, aletler, renkler"
         case .duel: return "Gerçek zamanlı, best-of-3"
         case .stats: return "Serilerin ve geçmiş düellolar"
         }
@@ -22,7 +22,7 @@ enum DilHubMode: String, CaseIterable, Identifiable, Hashable {
     var placeholderStat: String {
         switch self {
         case .dailyClassic: return "12 GÜN\nSERİ"
-        case .category: return "BUGÜN\nOYNANABİLİR"
+        case .category: return "5\nKATEGORİ"
         case .duel: return "KALFA\n1240"
         case .stats: return "›"
         }
