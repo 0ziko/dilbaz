@@ -5,7 +5,13 @@ import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 
-from word_db.categories import EL_ALETLERI, MUTFAK_GERECLERI, RENKLER
+from word_db.categories import (
+    EL_ALETLERI,
+    KATEGORI_KARA_LISTE,
+    MUTFAK_GERECLERI,
+    RENKLER,
+    is_plural_form,
+)
 from word_db.config import WordDbConfig
 from word_db.filters import (
     build_en_words,
@@ -134,6 +140,9 @@ def build_categories(config: WordDbConfig) -> Path:
     hayvan_tags = category_config.get("hayvan_tags", [])
     bitki_tags = category_config.get("bitki_tags", [])
 
+    hayvan_kara_liste = KATEGORI_KARA_LISTE.get("hayvanlar", set())
+    bitki_kara_liste = KATEGORI_KARA_LISTE.get("bitkiler", set())
+
     hayvanlar: list[str] = []
     bitkiler: list[str] = []
     for item in tr_words:
@@ -143,9 +152,11 @@ def build_categories(config: WordDbConfig) -> Path:
         entry_id = str(item.get("id", ""))
         if not word or not entry_id:
             continue
-        if _word_matches_gts_tags(word, config, hayvan_tags):
+        if is_plural_form(word):
+            continue
+        if _word_matches_gts_tags(word, config, hayvan_tags) and word not in hayvan_kara_liste:
             hayvanlar.append(entry_id)
-        if _word_matches_gts_tags(word, config, bitki_tags):
+        if _word_matches_gts_tags(word, config, bitki_tags) and word not in bitki_kara_liste:
             bitkiler.append(entry_id)
 
     mutfak_ids, mutfak_matched, mutfak_missing = _match_fixed_list(MUTFAK_GERECLERI, pool_by_text)
